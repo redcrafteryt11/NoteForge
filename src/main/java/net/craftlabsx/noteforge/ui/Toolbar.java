@@ -8,6 +8,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
 public class Toolbar extends HBox {
+    private final Button open = button("Open");
+
     public Toolbar() {
         getStyleClass().add("toolbar");
         setAlignment(Pos.CENTER_LEFT);
@@ -15,7 +17,11 @@ public class Toolbar extends HBox {
         logo.getStyleClass().add("logo");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        getChildren().addAll(logo, spacer, button("Open"), button("Export"), play());
+        getChildren().addAll(logo, spacer, open, button("Export"), play());
+    }
+
+    public void setOnOpen(Runnable action) {
+        open.setOnAction(e -> action.run());
     }
 
     private Button button(String text) {

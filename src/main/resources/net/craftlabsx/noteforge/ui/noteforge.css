@@ -91,6 +91,15 @@
     -fx-text-fill: text;
 }
 
+.track-name {
+    -fx-text-fill: text;
+}
+
+.track-instrument {
+    -fx-text-fill: muted;
+    -fx-font-size: 11px;
+}
+
 .piano-roll {
     -fx-background-color: surface;
 }
