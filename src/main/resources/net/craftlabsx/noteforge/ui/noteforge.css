@@ -100,6 +100,42 @@
     -fx-font-size: 11px;
 }
 
+.instrument-select {
+    -fx-background-color: panel;
+    -fx-background-radius: 4;
+    -fx-mark-color: muted;
+}
+
+.instrument-select .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: text;
+    -fx-padding: 2 6;
+}
+
+.instrument-select .arrow {
+    -fx-background-color: muted;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: panel;
+    -fx-border-color: lines;
+    -fx-border-width: 1;
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: panel;
+    -fx-text-fill: text;
+    -fx-padding: 4 8;
+}
+
+.combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: hover;
+}
+
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: selection;
+}
+
 .piano-roll {
     -fx-background-color: surface;
 }

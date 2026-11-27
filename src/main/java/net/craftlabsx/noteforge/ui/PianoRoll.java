@@ -14,11 +14,12 @@ public class PianoRoll extends Region {
     private static final double MIN_PX_PER_TICK = 0.002;
     private static final double MAX_PX_PER_TICK = 4.0;
     private static final Color SURFACE = Color.web("#2C302B");
-    private static final Color PANEL = Color.web("#333831");
     private static final Color LINES = Color.web("#484E45");
-    private static final Color TEXT = Color.web("#E6E4D9");
     private static final Color BAR_LINE = Color.web("#E6E4D9", 0.25);
     private static final Color NOTE_BORDER = Color.web("#E6E4D9", 0.35);
+    private static final Color OUT_OF_RANGE = Color.web("#C87970");
+    private static final Color WHITE_KEY = Color.web("#B4B6AA");
+    private static final Color BLACK_KEY = Color.web("#242622");
 
     private final Canvas canvas = new Canvas();
     private Song song;
@@ -39,10 +40,18 @@ public class PianoRoll extends Region {
     }
 
     public void setSong(Song song) {
+        setSong(song, true);
+    }
+
+    public void setSong(Song song, boolean resetView) {
         this.song = song;
         measure();
-        pxPerTick = song.ticksPerQuarter() > 0 ? 48.0 / song.ticksPerQuarter() : 0.1;
-        scrollX = 0;
+        if (resetView) {
+            pxPerTick = song.ticksPerQuarter() > 0 ? 48.0 / song.ticksPerQuarter() : 0.1;
+            scrollX = 0;
+        } else {
+            scrollX = clampScroll(scrollX);
+        }
         draw();
     }
 
@@ -158,7 +167,7 @@ public class PianoRoll extends Region {
                 g.setFill(fill);
                 g.fillRect(x, y, nw, rh);
                 if (rh > 2 && nw > 2) {
-                    g.setStroke(NOTE_BORDER);
+                    g.setStroke(t.instrument().inRange(n.pitch()) ? NOTE_BORDER : OUT_OF_RANGE);
                     g.strokeRect(x + 0.5, y + 0.5, nw - 1, rh - 1);
                 }
             }
@@ -167,16 +176,15 @@ public class PianoRoll extends Region {
 
     private void drawKeys(GraphicsContext g, double h) {
         double rh = rowHeight();
-        g.setFill(PANEL);
+        g.setFill(WHITE_KEY);
         g.fillRect(0, 0, KEY_WIDTH, h);
         for (int p = minPitch; p <= maxPitch; p++) {
             double y = pitchY(p);
             if (isBlackKey(p)) {
-                g.setFill(SURFACE);
-                g.fillRect(0, y, KEY_WIDTH * 0.6, rh);
-            }
-            if (p % 12 == 0 && rh >= 9) {
-                g.setFill(TEXT);
+                g.setFill(BLACK_KEY);
+                g.fillRect(0, y, KEY_WIDTH, rh);
+            } else if (p % 12 == 0 && rh >= 9) {
+                g.setFill(BLACK_KEY);
                 g.fillText("C" + (p / 12 - 1), 8, y + rh - 3);
             }
         }

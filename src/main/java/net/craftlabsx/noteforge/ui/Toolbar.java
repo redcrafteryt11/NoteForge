@@ -6,6 +6,8 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 public class Toolbar extends HBox {
     private final Button open = button("Open");
@@ -31,7 +33,11 @@ public class Toolbar extends HBox {
     }
 
     private Button play() {
-        Button b = new Button("▶");
+        FontIcon icon = new FontIcon("mdi2p-play");
+        icon.setIconSize(16);
+        icon.setIconColor(Color.web("#242622"));
+        Button b = new Button();
+        b.setGraphic(icon);
         b.getStyleClass().addAll("tool-button", "play-button");
         return b;
     }

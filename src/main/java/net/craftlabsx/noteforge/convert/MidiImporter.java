@@ -42,7 +42,27 @@ public final class MidiImporter {
                 index++;
             }
         }
-        return new Song(sequence.getResolution(), tracks);
+        return new Song(sequence.getResolution(), readTempo(sequence), tracks);
+    }
+
+    private static int readTempo(Sequence sequence) {
+        int tempo = 120;
+        long best = Long.MAX_VALUE;
+        for (javax.sound.midi.Track midiTrack : sequence.getTracks()) {
+            for (int i = 0; i < midiTrack.size(); i++) {
+                MidiEvent event = midiTrack.get(i);
+                if (event.getMessage() instanceof MetaMessage mm && mm.getType() == 0x51
+                        && mm.getData().length == 3 && event.getTick() < best) {
+                    byte[] d = mm.getData();
+                    int micros = (d[0] & 0xFF) << 16 | (d[1] & 0xFF) << 8 | (d[2] & 0xFF);
+                    if (micros > 0) {
+                        tempo = (int) Math.round(60_000_000.0 / micros);
+                        best = event.getTick();
+                    }
+                }
+            }
+        }
+        return tempo;
     }
 
     private static Track readTrack(javax.sound.midi.Track midiTrack, int index) {
