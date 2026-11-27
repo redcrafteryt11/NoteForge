@@ -1,0 +1,113 @@
+.root {
+    bg: #242622;
+    surface: #2C302B;
+    panel: #333831;
+    hover: #3B4239;
+    lines: #484E45;
+    text: #E6E4D9;
+    muted: #B4B6AA;
+    accent: #A88A5A;
+    accent-hover: #BA9A67;
+    selection: #48553F;
+    error: #C87970;
+    success: #8FA873;
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.main-window {
+    -fx-background-color: bg;
+}
+
+.toolbar {
+    -fx-background-color: surface;
+    -fx-padding: 8 14;
+    -fx-spacing: 8;
+    -fx-border-color: transparent transparent lines transparent;
+    -fx-border-width: 1;
+}
+
+.logo {
+    -fx-text-fill: accent;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.tool-button {
+    -fx-background-color: panel;
+    -fx-text-fill: text;
+    -fx-background-radius: 4;
+    -fx-padding: 6 14;
+    -fx-cursor: hand;
+}
+
+.tool-button:hover {
+    -fx-background-color: hover;
+}
+
+.play-button {
+    -fx-background-color: accent;
+    -fx-text-fill: bg;
+    -fx-font-weight: bold;
+}
+
+.play-button:hover {
+    -fx-background-color: accent-hover;
+}
+
+.sidebar {
+    -fx-background-color: surface;
+    -fx-padding: 12;
+    -fx-spacing: 8;
+    -fx-border-color: transparent lines transparent transparent;
+    -fx-border-width: 1;
+}
+
+.sidebar-header {
+    -fx-text-fill: muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.track-list {
+    -fx-background-color: panel;
+    -fx-background-radius: 4;
+    -fx-control-inner-background: panel;
+    -fx-background-insets: 0;
+}
+
+.track-list .list-cell {
+    -fx-background-color: panel;
+    -fx-text-fill: text;
+    -fx-padding: 6 10;
+}
+
+.track-list .list-cell:filled:hover {
+    -fx-background-color: hover;
+}
+
+.track-list .list-cell:filled:selected {
+    -fx-background-color: selection;
+    -fx-text-fill: text;
+}
+
+.piano-roll {
+    -fx-background-color: surface;
+}
+
+.status-bar {
+    -fx-background-color: surface;
+    -fx-padding: 5 14;
+    -fx-spacing: 16;
+    -fx-border-color: lines transparent transparent transparent;
+    -fx-border-width: 1;
+}
+
+.status-bar .label {
+    -fx-text-fill: muted;
+    -fx-font-size: 12px;
+}
+
+.status-item {
+    -fx-text-fill: muted;
+}

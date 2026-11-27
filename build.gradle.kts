@@ -23,12 +23,12 @@ tasks.withType<JavaCompile> {
 
 application {
     mainModule.set("net.craftlabsx.noteforge")
-    mainClass.set("net.craftlabsx.noteforge.HelloApplication")
+    mainClass.set("net.craftlabsx.noteforge.app.Launcher")
 }
 
 javafx {
     version = "25"
-    modules = listOf("javafx.controls", "javafx.fxml")
+    modules = listOf("javafx.controls")
 }
 
 dependencies {
