@@ -35,9 +35,12 @@ public class MainWindow extends BorderPane {
         chooser.setTitle("Open MIDI");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("MIDI files", "*.mid", "*.midi"));
         File file = chooser.showOpenDialog(getScene().getWindow());
-        if (file == null) {
-            return;
+        if (file != null) {
+            load(file);
         }
+    }
+
+    public void load(File file) {
         try {
             song = MidiImporter.read(file);
             pianoRoll.setSong(song);

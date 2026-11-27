@@ -5,6 +5,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import net.craftlabsx.noteforge.model.Instrument;
 import net.craftlabsx.noteforge.model.Note;
 import net.craftlabsx.noteforge.model.Song;
 import net.craftlabsx.noteforge.model.Track;
@@ -154,9 +155,10 @@ public class PianoRoll extends Region {
             return;
         }
         double rh = rowHeight();
-        g.setLineWidth(1);
         for (Track t : song.tracks()) {
-            Color fill = Color.web(t.instrument().color);
+            Instrument instrument = t.instrument();
+            Color fill = Color.web(instrument.color);
+            Color dimFill = fill.deriveColor(0, 1, 1, 0.4);
             for (Note n : t.notes()) {
                 double x = KEY_WIDTH + n.tick() * pxPerTick - scrollX;
                 double nw = Math.max(1, n.length() * pxPerTick);
@@ -164,11 +166,19 @@ public class PianoRoll extends Region {
                     continue;
                 }
                 double y = pitchY(n.pitch());
-                g.setFill(fill);
+                boolean inRange = instrument.inRange(n.pitch());
+                g.setFill(inRange ? fill : dimFill);
                 g.fillRect(x, y, nw, rh);
                 if (rh > 2 && nw > 2) {
-                    g.setStroke(t.instrument().inRange(n.pitch()) ? NOTE_BORDER : OUT_OF_RANGE);
-                    g.strokeRect(x + 0.5, y + 0.5, nw - 1, rh - 1);
+                    if (inRange) {
+                        g.setLineWidth(1);
+                        g.setStroke(NOTE_BORDER);
+                        g.strokeRect(x + 0.5, y + 0.5, nw - 1, rh - 1);
+                    } else {
+                        g.setLineWidth(2);
+                        g.setStroke(OUT_OF_RANGE);
+                        g.strokeRect(x + 1, y + 1, nw - 2, rh - 2);
+                    }
                 }
             }
         }

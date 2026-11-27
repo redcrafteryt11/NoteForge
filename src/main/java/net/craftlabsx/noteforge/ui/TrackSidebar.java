@@ -7,7 +7,6 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -48,19 +47,24 @@ public class TrackSidebar extends VBox {
 
         TrackCell() {
             name.getStyleClass().add("track-name");
+            name.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(name, Priority.ALWAYS);
             instrument.getItems().setAll(Instrument.values());
             instrument.getStyleClass().add("instrument-select");
             instrument.setButtonCell(new InstrumentCell());
             instrument.setCellFactory(list -> new InstrumentCell());
+            instrument.setMinWidth(120);
+            instrument.setPrefWidth(120);
             instrument.valueProperty().addListener((o, a, b) -> {
                 if (!syncing && b != null && getIndex() >= 0) {
                     onInstrumentChange.accept(getIndex(), b);
                 }
             });
-            Region spacer = new Region();
-            HBox.setHgrow(spacer, Priority.ALWAYS);
-            row = new HBox(8, name, spacer, instrument);
+            row = new HBox(8, name, instrument);
             row.setAlignment(Pos.CENTER_LEFT);
+            row.setMinWidth(0);
+            row.prefWidthProperty().bind(tracks.widthProperty().subtract(28));
+            setMaxWidth(Double.MAX_VALUE);
         }
 
         @Override
