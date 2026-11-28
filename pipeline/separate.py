@@ -37,4 +37,5 @@ def separate_stems(audio_path, out_dir, demucs_model=DEMUCS_MODEL):
     separator = _separator(out_dir)
     separator.load_model(model_filename=demucs_model)
     paths = _resolve(out_dir, separator.separate(str(audio_path)))
-    return {"drums": _find(paths, "drums"), "bass": _find(paths, "bass"), "other": _find(paths, "other")}
+    return {"drums": _find(paths, "drums"), "bass": _find(paths, "bass"), "other": _find(paths, "other"),
+            "vocals": _find(paths, "vocals")}

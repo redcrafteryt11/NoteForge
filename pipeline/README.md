@@ -11,14 +11,10 @@ cd pipeline
 py -3.11 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124 --force-reinstall
 ```
 
-`requirements.txt` installs PyTorch with CUDA 12.4, which fits the RTX 4060 (8 GB). With a different NVIDIA GPU pick the matching CUDA build from https://pytorch.org. Without an NVIDIA GPU install the CPU build instead:
-
-```
-pip install torch torchaudio
-pip install audio-separator basic-pitch[onnx] torchcrepe librosa soundfile pretty_midi numpy scipy
-```
+The second line replaces the CPU torch that audio-separator pulls in with the CUDA 12.4 build, which fits the RTX 4060 (8 GB); it must run last so the CUDA build is not overwritten again. With a different NVIDIA GPU pick the matching CUDA build from https://pytorch.org. Without an NVIDIA GPU skip the second line and run on CPU.
 
 The tool picks CUDA automatically and falls back to CPU when `torch.cuda.is_available()` is false. Force it with `--device cpu` or `--device cuda`. Separation needs the full GPU memory on 8 GB cards; lower the model segment size if it runs out.
 
@@ -52,3 +48,7 @@ The separation models are configurable so a commercially licensed model can repl
 - `separate.DEMUCS_MODEL` / `--demucs-model` (default `htdemucs.yaml`)
 
 The default separation weights (htdemucs, BS-RoFormer) were trained on MUSDB18-HQ and are released for scientific / non-commercial use only. They are fine for this development tool but must be replaced with commercially cleared weights before selling NoteForge. See `LICENSES.md`.
+
+## Known issues
+
+- `peak_vram_mb` in `run_out.txt` is whole-GPU usage because `nvidia-smi --query-compute-apps` reports `[N/A]` per process under WDDM; switch to the `typeperf` counter `\GPU Process Memory(pid_<pid>_*)\Dedicated Usage` filtered by `os.getpid()`.

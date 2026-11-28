@@ -5,6 +5,9 @@ import torchcrepe
 
 from midi_out import Note
 
+VOICED_CONFIDENCE = 0.5
+MIN_CONFIDENCE = 0.65
+
 
 def transcribe_vocals(wav_path, device):
     sample_rate = 16000
@@ -17,7 +20,7 @@ def transcribe_vocals(wav_path, device):
     pitch = pitch.squeeze(0).cpu().numpy()
     periodicity = periodicity.squeeze(0).cpu().numpy()
 
-    voiced = periodicity > 0.5
+    voiced = periodicity > VOICED_CONFIDENCE
     midi = 69.0 + 12.0 * np.log2(np.maximum(pitch, 1e-6) / 440.0)
     midi = np.round(midi)
     frame = hop / sample_rate
@@ -33,7 +36,8 @@ def transcribe_vocals(wav_path, device):
         while j < n and voiced[j] and abs(midi[j] - midi[i]) < 1.0:
             j += 1
         pitch_value = int(np.clip(np.median(midi[i:j]), 0, 127))
-        velocity = int(np.clip(np.median(periodicity[i:j]) * 127.0, 1, 127))
-        notes.append(Note(i * frame, j * frame, pitch_value, velocity))
+        confidence = float(np.median(periodicity[i:j]))
+        if confidence >= MIN_CONFIDENCE:
+            notes.append(Note(i * frame, j * frame, pitch_value, int(np.clip(confidence * 127.0, 1, 127))))
         i = j
     return notes
