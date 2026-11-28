@@ -10,6 +10,7 @@ import javafx.stage.FileChooser;
 import net.craftlabsx.noteforge.audio.MidiSoundEngine;
 import net.craftlabsx.noteforge.audio.Player;
 import net.craftlabsx.noteforge.convert.MidiImporter;
+import net.craftlabsx.noteforge.convert.TrackSplitter;
 import net.craftlabsx.noteforge.export.LitematicExporter;
 import net.craftlabsx.noteforge.export.MinecraftVersion;
 import net.craftlabsx.noteforge.export.NbsExporter;
@@ -48,6 +49,7 @@ public class MainWindow extends BorderPane {
         toolbar.setOnPlayPause(player::toggle);
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
+        sidebar.setOnSplit(this::splitTrack);
         player.setOnTick(this::onTick);
         player.setOnState(toolbar::setPlaying);
         setTop(toolbar);
@@ -226,6 +228,23 @@ public class MainWindow extends BorderPane {
         updated.set(index, new Track(old.name(), instrument, old.notes()));
         song = new Song(song.ticksPerQuarter(), song.tempo(), updated);
         pianoRoll.setSong(song, false);
+        player.setSong(song);
+    }
+
+    private void splitTrack(int index) {
+        if (song == null || index < 0 || index >= song.tracks().size()) {
+            return;
+        }
+        List<Track> parts = TrackSplitter.splitByRange(song.tracks().get(index));
+        if (parts.size() == 1 && parts.get(0) == song.tracks().get(index)) {
+            return;
+        }
+        List<Track> updated = new ArrayList<>(song.tracks());
+        updated.remove(index);
+        updated.addAll(index, parts);
+        song = new Song(song.ticksPerQuarter(), song.tempo(), updated);
+        pianoRoll.setSong(song, false);
+        sidebar.setSong(song);
         player.setSong(song);
     }
 

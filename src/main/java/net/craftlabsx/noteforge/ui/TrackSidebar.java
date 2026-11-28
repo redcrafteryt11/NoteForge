@@ -2,9 +2,11 @@ package net.craftlabsx.noteforge.ui;
 
 import javafx.geometry.Pos;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -15,10 +17,12 @@ import net.craftlabsx.noteforge.model.Song;
 import net.craftlabsx.noteforge.model.Track;
 
 import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
 
 public class TrackSidebar extends VBox {
     private final ListView<Track> tracks = new ListView<>();
     private BiConsumer<Integer, Instrument> onInstrumentChange = (i, instrument) -> {};
+    private IntConsumer onSplit = i -> {};
 
     public TrackSidebar() {
         getStyleClass().add("sidebar");
@@ -39,10 +43,15 @@ public class TrackSidebar extends VBox {
         this.onInstrumentChange = handler;
     }
 
+    public void setOnSplit(IntConsumer handler) {
+        this.onSplit = handler;
+    }
+
     private final class TrackCell extends ListCell<Track> {
         private final Label name = new Label();
         private final ComboBox<Instrument> instrument = new ComboBox<>();
         private final HBox row;
+        private final ContextMenu menu;
         private boolean syncing;
 
         TrackCell() {
@@ -60,6 +69,13 @@ public class TrackSidebar extends VBox {
                     onInstrumentChange.accept(getIndex(), b);
                 }
             });
+            MenuItem split = new MenuItem("Split by range");
+            split.setOnAction(e -> {
+                if (getIndex() >= 0) {
+                    onSplit.accept(getIndex());
+                }
+            });
+            menu = new ContextMenu(split);
             row = new HBox(8, name, instrument);
             row.setAlignment(Pos.CENTER_LEFT);
             row.setMinWidth(0);
@@ -72,6 +88,7 @@ public class TrackSidebar extends VBox {
             super.updateItem(track, empty);
             if (empty || track == null) {
                 setGraphic(null);
+                setContextMenu(null);
                 return;
             }
             name.setText(track.name());
@@ -79,6 +96,7 @@ public class TrackSidebar extends VBox {
             instrument.setValue(track.instrument());
             syncing = false;
             setGraphic(row);
+            setContextMenu(menu);
         }
     }
 
