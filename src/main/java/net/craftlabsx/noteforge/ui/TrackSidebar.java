@@ -11,6 +11,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -86,14 +87,13 @@ public class TrackSidebar extends VBox {
         private final ComboBox<Instrument> instrument = new ComboBox<>();
         private final CheckBox mute = toggleBox("M", "Mute", muted);
         private final CheckBox solo = toggleBox("S", "Solo", soloed);
-        private final HBox row;
+        private final VBox row;
         private final ContextMenu menu;
         private boolean syncing;
 
         TrackCell() {
             name.getStyleClass().add("track-name");
             name.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(name, Priority.ALWAYS);
             instrument.getItems().setAll(Instrument.values());
             instrument.getStyleClass().add("instrument-select");
             instrument.setButtonCell(new InstrumentCell());
@@ -112,8 +112,11 @@ public class TrackSidebar extends VBox {
                 }
             });
             menu = new ContextMenu(split);
-            row = new HBox(8, name, mute, solo, instrument);
-            row.setAlignment(Pos.CENTER_LEFT);
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox controls = new HBox(8, mute, solo, spacer, instrument);
+            controls.setAlignment(Pos.CENTER_LEFT);
+            row = new VBox(4, name, controls);
             row.setMinWidth(0);
             row.prefWidthProperty().bind(tracks.widthProperty().subtract(28));
             setMaxWidth(Double.MAX_VALUE);
