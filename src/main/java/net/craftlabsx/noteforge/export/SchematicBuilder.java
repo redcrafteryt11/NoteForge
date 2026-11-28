@@ -21,9 +21,28 @@ public final class SchematicBuilder {
     private SchematicBuilder() {}
 
     public static Structure build(NoteLayout.ChordResult chords) {
-        int maxChord = Math.max(1, chords.maxChord());
+        return build(chords, false);
+    }
+
+    public static Structure build(NoteLayout.ChordResult chords, boolean velocity) {
+        TreeMap<Integer, List<NoteLayout.Placed>> ticks = new TreeMap<>();
+        int maxChord = 1;
+        int maxSnare = 0;
+        for (Map.Entry<Integer, List<NoteLayout.Placed>> e : chords.ticks().entrySet()) {
+            List<NoteLayout.Placed> list = velocity ? expandVelocity(e.getValue()) : e.getValue();
+            ticks.put(e.getKey(), list);
+            maxChord = Math.max(maxChord, list.size());
+            int snares = 0;
+            for (NoteLayout.Placed p : list) {
+                if (p.instrument() == Instrument.SNARE) {
+                    snares++;
+                }
+            }
+            maxSnare = Math.max(maxSnare, snares);
+        }
+
         int voices = (maxChord + 1) / 2;
-        boolean support = chords.maxSnare() > 2;
+        boolean support = maxSnare > 2;
         int pitch = support ? 4 : 3;
         int rowPitchX = 3;
 
@@ -31,7 +50,7 @@ public final class SchematicBuilder {
         for (int v = 0; v < voices; v++) {
             voiceNotes.add(new TreeMap<>());
         }
-        for (Map.Entry<Integer, List<NoteLayout.Placed>> e : chords.ticks().entrySet()) {
+        for (Map.Entry<Integer, List<NoteLayout.Placed>> e : ticks.entrySet()) {
             NoteLayout.Placed[] slot = assign(e.getValue(), voices, support);
             for (int v = 0; v < voices; v++) {
                 if (slot[2 * v] != null || slot[2 * v + 1] != null) {
@@ -40,7 +59,7 @@ public final class SchematicBuilder {
             }
         }
 
-        Set<Integer> bends = bendTicks(new ArrayList<>(chords.ticks().keySet()), rowPitchX);
+        Set<Integer> bends = bendTicks(new ArrayList<>(ticks.keySet()), rowPitchX);
 
         Map<Pos, String> grid = new HashMap<>();
         grid.put(new Pos(0, 0, 0), BASE);
@@ -173,6 +192,17 @@ public final class SchematicBuilder {
         grid.put(new Pos(x, ly, z), "minecraft:note_block[instrument=" + note.instrument().name().toLowerCase()
                 + ",note=" + note.note() + ",powered=false]");
         grid.put(new Pos(x, by, z), instrumentBlock(note.instrument()));
+    }
+
+    private static List<NoteLayout.Placed> expandVelocity(List<NoteLayout.Placed> chord) {
+        List<NoteLayout.Placed> out = new ArrayList<>();
+        for (NoteLayout.Placed p : chord) {
+            int copies = p.velocity() >= 95 ? 3 : p.velocity() >= 75 ? 2 : 1;
+            for (int k = 0; k < copies; k++) {
+                out.add(p);
+            }
+        }
+        return out;
     }
 
     private static NoteLayout.Placed[] assign(List<NoteLayout.Placed> chord, int voices, boolean support) {

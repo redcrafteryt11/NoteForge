@@ -3,6 +3,7 @@ package net.craftlabsx.noteforge.ui;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -16,6 +17,7 @@ import net.craftlabsx.noteforge.audio.Player;
 import net.craftlabsx.noteforge.convert.MidiImporter;
 import net.craftlabsx.noteforge.convert.TrackSplitter;
 import net.craftlabsx.noteforge.convert.Transposer;
+import net.craftlabsx.noteforge.convert.Tremolo;
 import net.craftlabsx.noteforge.export.LitematicExporter;
 import net.craftlabsx.noteforge.export.MinecraftVersion;
 import net.craftlabsx.noteforge.export.NbsExporter;
@@ -51,6 +53,7 @@ public class MainWindow extends BorderPane {
         toolbar.setOnExportLitematic(() -> exportSchematic(true));
         toolbar.setOnExportDebug(this::exportDebug);
         toolbar.setOnExportFold(this::exportDebugFold);
+        toolbar.setOnExportVelocity(this::exportDebugVelocity);
         toolbar.setOnPlayPause(player::toggle);
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
@@ -81,6 +84,15 @@ public class MainWindow extends BorderPane {
         if (song == null) {
             return;
         }
+        ChoiceDialog<Tremolo.Mode> tremoloDialog = new ChoiceDialog<>(Tremolo.Mode.OFF, Tremolo.Mode.values());
+        tremoloDialog.setTitle("Note Block Studio export");
+        tremoloDialog.setHeaderText(null);
+        tremoloDialog.setContentText("Tremolo:");
+        Optional<Tremolo.Mode> tremolo = tremoloDialog.showAndWait();
+        if (tremolo.isEmpty()) {
+            return;
+        }
+        Song exportSong = Tremolo.apply(song, tremolo.get());
         String base = baseName(sourceFile);
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Export Note Block Studio");
@@ -91,7 +103,7 @@ public class MainWindow extends BorderPane {
             return;
         }
         try {
-            NbsExporter.export(song, file, base, sourceFile != null ? sourceFile.getName() : "");
+            NbsExporter.export(exportSong, file, base, sourceFile != null ? sourceFile.getName() : "");
             statusBar.setStatus("Exported to " + file.getAbsolutePath());
         } catch (IOException e) {
             new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
@@ -107,12 +119,18 @@ public class MainWindow extends BorderPane {
         ComboBox<MinecraftVersion> versionBox = new ComboBox<>();
         versionBox.getItems().setAll(MinecraftVersion.values());
         versionBox.setValue(MinecraftVersion.V26_3);
+        ComboBox<Tremolo.Mode> tremoloBox = new ComboBox<>();
+        tremoloBox.getItems().setAll(Tremolo.Mode.values());
+        tremoloBox.setValue(Tremolo.Mode.OFF);
         CheckBox autoTranspose = new CheckBox("Auto-transpose to fewest out-of-range notes");
+        CheckBox velocityStacking = new CheckBox("Velocity stacking (experimental)");
         GridPane grid = new GridPane();
         grid.setHgap(8);
         grid.setVgap(8);
         grid.addRow(0, new Label("Minecraft version:"), versionBox);
-        grid.add(autoTranspose, 0, 1, 2, 1);
+        grid.addRow(1, new Label("Tremolo:"), tremoloBox);
+        grid.add(autoTranspose, 0, 2, 2, 1);
+        grid.add(velocityStacking, 0, 3, 2, 1);
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         Optional<ButtonType> choice = dialog.showAndWait();
@@ -120,11 +138,12 @@ public class MainWindow extends BorderPane {
             return;
         }
         MinecraftVersion version = versionBox.getValue();
-        Song exportSong = song;
+        boolean velocity = velocityStacking.isSelected();
+        Song exportSong = Tremolo.apply(song, tremoloBox.getValue());
         int shift = 0;
         if (autoTranspose.isSelected()) {
-            shift = Transposer.bestShift(song);
-            exportSong = Transposer.transpose(song, shift);
+            shift = Transposer.bestShift(exportSong);
+            exportSong = Transposer.transpose(exportSong, shift);
         }
         String base = baseName(sourceFile);
         String ext = litematic ? ".litematic" : ".schem";
@@ -139,7 +158,7 @@ public class MainWindow extends BorderPane {
         }
         try {
             NoteLayout.ChordResult chords = NoteLayout.chords(exportSong, 10);
-            Structure structure = SchematicBuilder.build(chords);
+            Structure structure = SchematicBuilder.build(chords, velocity);
             if (litematic) {
                 LitematicExporter.export(structure, version.dataVersion, file, base);
             } else {
@@ -167,7 +186,7 @@ public class MainWindow extends BorderPane {
                 new Note(960, 60, 240, 100),
                 new Note(960, 64, 240, 100),
                 new Note(960, 67, 240, 100));
-        saveDebug(new Song(480, 120, List.of(new Track("Debug", Instrument.HARP, notes))), "noteforge-debug");
+        saveDebug(new Song(480, 120, List.of(new Track("Debug", Instrument.HARP, notes))), "noteforge-debug", false);
     }
 
     private void exportDebugFold() {
@@ -195,10 +214,18 @@ public class MainWindow extends BorderPane {
             notes.add(new Note(tick, 60 + i % 12, 80, 100));
             tick += step;
         }
-        saveDebug(new Song(480, 120, List.of(new Track("Fold", Instrument.HARP, notes))), "noteforge-fold");
+        saveDebug(new Song(480, 120, List.of(new Track("Fold", Instrument.HARP, notes))), "noteforge-fold", false);
     }
 
-    private void saveDebug(Song song, String name) {
+    private void exportDebugVelocity() {
+        List<Note> notes = List.of(
+                new Note(0, 60, 240, 60),
+                new Note(480, 60, 240, 100),
+                new Note(960, 60, 240, 127));
+        saveDebug(new Song(480, 120, List.of(new Track("Velocity", Instrument.HARP, notes))), "noteforge-velocity", true);
+    }
+
+    private void saveDebug(Song song, String name, boolean velocity) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Export debug schematic");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("WorldEdit schematic", "*.schem"));
@@ -208,7 +235,7 @@ public class MainWindow extends BorderPane {
             return;
         }
         try {
-            Structure structure = SchematicBuilder.build(NoteLayout.chords(song, 10));
+            Structure structure = SchematicBuilder.build(NoteLayout.chords(song, 10), velocity);
             SpongeSchematicExporter.export(structure, MinecraftVersion.V26_3.dataVersion, file, name);
             statusBar.setStatus("Exported debug to " + file.getAbsolutePath());
         } catch (IOException e) {
