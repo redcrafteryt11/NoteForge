@@ -18,6 +18,7 @@ import net.craftlabsx.noteforge.export.SchematicBuilder;
 import net.craftlabsx.noteforge.export.SpongeSchematicExporter;
 import net.craftlabsx.noteforge.export.Structure;
 import net.craftlabsx.noteforge.model.Instrument;
+import net.craftlabsx.noteforge.model.Note;
 import net.craftlabsx.noteforge.model.Song;
 import net.craftlabsx.noteforge.model.Track;
 
@@ -42,6 +43,7 @@ public class MainWindow extends BorderPane {
         toolbar.setOnExportNbs(this::exportNbs);
         toolbar.setOnExportSchem(() -> exportSchematic(false));
         toolbar.setOnExportLitematic(() -> exportSchematic(true));
+        toolbar.setOnExportDebug(this::exportDebug);
         toolbar.setOnPlayPause(player::toggle);
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
@@ -113,18 +115,45 @@ public class MainWindow extends BorderPane {
             return;
         }
         try {
-            NoteLayout.Result layout = NoteLayout.build(song, 10);
-            Structure structure = SchematicBuilder.build(layout);
+            NoteLayout.ChordResult chords = NoteLayout.chords(song, 10);
+            Structure structure = SchematicBuilder.build(chords);
             if (litematic) {
                 LitematicExporter.export(structure, version.dataVersion, file, base);
             } else {
                 SpongeSchematicExporter.export(structure, version.dataVersion, file, base);
             }
             String message = "Exported to " + file.getAbsolutePath();
-            if (layout.merged() > 0) {
-                message += "   Warning: " + layout.merged() + " notes merged by 10 TPS quantize";
+            if (chords.merged() > 0) {
+                message += "   Warning: " + chords.merged() + " notes merged by 10 TPS quantize";
             }
             statusBar.setStatus(message);
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
+        }
+    }
+
+    private void exportDebug() {
+        List<Note> notes = List.of(
+                new Note(0, 60, 240, 100),
+                new Note(96, 62, 240, 100),
+                new Note(192, 64, 240, 100),
+                new Note(288, 65, 240, 100),
+                new Note(960, 60, 240, 100),
+                new Note(960, 64, 240, 100),
+                new Note(960, 67, 240, 100));
+        Song debug = new Song(480, 120, List.of(new Track("Debug", Instrument.HARP, notes)));
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export debug schematic");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("WorldEdit schematic", "*.schem"));
+        chooser.setInitialFileName("noteforge-debug.schem");
+        File file = chooser.showSaveDialog(getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        try {
+            Structure structure = SchematicBuilder.build(NoteLayout.chords(debug, 10));
+            SpongeSchematicExporter.export(structure, MinecraftVersion.V26_3.dataVersion, file, "noteforge-debug");
+            statusBar.setStatus("Exported debug to " + file.getAbsolutePath());
         } catch (IOException e) {
             new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
         }

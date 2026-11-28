@@ -20,7 +20,43 @@ public final class NoteLayout {
 
     public record Result(List<Layer> layers, int maxTick, int merged) {}
 
+    public record ChordResult(java.util.TreeMap<Integer, List<Placed>> ticks, int maxChord, int maxSnare, int merged) {}
+
     private NoteLayout() {}
+
+    public static ChordResult chords(Song song, double tps) {
+        double msPerTick = song.ticksPerQuarter() > 0 && song.tempo() > 0
+                ? 60000.0 / ((double) song.tempo() * song.ticksPerQuarter()) : 1;
+        Set<Long> seen = new HashSet<>();
+        java.util.TreeMap<Integer, List<Placed>> ticks = new java.util.TreeMap<>();
+        int merged = 0;
+        for (Track track : song.tracks()) {
+            for (Note note : track.notes()) {
+                int tick = (int) Math.round(note.tick() * msPerTick * tps / 1000.0);
+                int value = note(track.instrument(), note.pitch());
+                if (!seen.add((long) tick << 16 | (long) track.instrument().ordinal() << 8 | value)) {
+                    merged++;
+                    continue;
+                }
+                int velocity = Math.max(0, Math.min(100, Math.round(note.velocity() * 100f / 127f)));
+                ticks.computeIfAbsent(tick, k -> new java.util.ArrayList<>())
+                        .add(new Placed(track.instrument(), value, velocity));
+            }
+        }
+        int maxChord = 0;
+        int maxSnare = 0;
+        for (List<Placed> chord : ticks.values()) {
+            maxChord = Math.max(maxChord, chord.size());
+            int snares = 0;
+            for (Placed p : chord) {
+                if (p.instrument() == Instrument.SNARE) {
+                    snares++;
+                }
+            }
+            maxSnare = Math.max(maxSnare, snares);
+        }
+        return new ChordResult(ticks, maxChord, maxSnare, merged);
+    }
 
     public static Result build(Song song, double tps) {
         double msPerTick = song.ticksPerQuarter() > 0 && song.tempo() > 0
