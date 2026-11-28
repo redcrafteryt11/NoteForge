@@ -61,6 +61,7 @@ public class MidiSoundEngine implements SoundEngine {
             case BIT -> 80;
             case BANJO -> 105;
             case PLING -> 4;
+            case TRUMPET -> 56;
             default -> 0;
         };
     }

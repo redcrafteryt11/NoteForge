@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public final class NbsExporter {
-    private static final int VERSION = 5;
-    private static final int VANILLA_INSTRUMENTS = 16;
     private static final int TEMPO = 2000;
 
     private NbsExporter() {}
@@ -24,10 +22,14 @@ public final class NbsExporter {
         NoteLayout.Result layout = NoteLayout.build(song, 20);
         List<NoteLayout.Layer> layers = layout.layers();
 
+        boolean trumpet = false;
         TreeMap<Integer, TreeMap<Integer, int[]>> grid = new TreeMap<>();
         for (int i = 0; i < layers.size(); i++) {
             for (Map.Entry<Integer, NoteLayout.Placed> e : layers.get(i).notes().entrySet()) {
                 NoteLayout.Placed p = e.getValue();
+                if (p.instrument() == Instrument.TRUMPET) {
+                    trumpet = true;
+                }
                 grid.computeIfAbsent(e.getKey(), k -> new TreeMap<>())
                         .put(i, new int[]{nbsInstrument(p.instrument()), p.note() + 33, p.velocity()});
             }
@@ -35,8 +37,8 @@ public final class NbsExporter {
 
         try (OutputStream out = new BufferedOutputStream(new FileOutputStream(file))) {
             writeShort(out, 0);
-            out.write(VERSION);
-            out.write(VANILLA_INSTRUMENTS);
+            out.write(trumpet ? 6 : 5);
+            out.write(trumpet ? 17 : 16);
             writeShort(out, layout.maxTick());
             writeShort(out, layers.size());
             writeString(out, songName);
@@ -105,6 +107,7 @@ public final class NbsExporter {
             case BIT -> 13;
             case BANJO -> 14;
             case PLING -> 15;
+            case TRUMPET -> 16;
         };
     }
 

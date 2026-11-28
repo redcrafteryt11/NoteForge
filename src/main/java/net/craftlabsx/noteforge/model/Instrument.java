@@ -16,7 +16,8 @@ public enum Instrument {
     DIDGERIDOO("#E3901D", 30, 54, true),
     BIT("#2ABF5E", 54, 78, true),
     BANJO("#C9A43A", 54, 78, true),
-    PLING("#E8B04A", 54, 78, true);
+    PLING("#E8B04A", 54, 78, true),
+    TRUMPET("#C77B5B", 54, 78, true);
 
     public final String color;
     public final int low;

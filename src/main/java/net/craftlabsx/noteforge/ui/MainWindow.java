@@ -1,16 +1,21 @@
 package net.craftlabsx.noteforge.ui;
 
 import javafx.scene.control.Alert;
-import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.FileChooser;
 import net.craftlabsx.noteforge.audio.MidiSoundEngine;
 import net.craftlabsx.noteforge.audio.Player;
 import net.craftlabsx.noteforge.convert.MidiImporter;
 import net.craftlabsx.noteforge.convert.TrackSplitter;
+import net.craftlabsx.noteforge.convert.Transposer;
 import net.craftlabsx.noteforge.export.LitematicExporter;
 import net.craftlabsx.noteforge.export.MinecraftVersion;
 import net.craftlabsx.noteforge.export.NbsExporter;
@@ -97,15 +102,30 @@ public class MainWindow extends BorderPane {
         if (song == null) {
             return;
         }
-        ChoiceDialog<MinecraftVersion> dialog = new ChoiceDialog<>(MinecraftVersion.V26_3, MinecraftVersion.values());
-        dialog.setTitle("Minecraft version");
-        dialog.setHeaderText(null);
-        dialog.setContentText("Target version:");
-        Optional<MinecraftVersion> choice = dialog.showAndWait();
-        if (choice.isEmpty()) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Export schematic");
+        ComboBox<MinecraftVersion> versionBox = new ComboBox<>();
+        versionBox.getItems().setAll(MinecraftVersion.values());
+        versionBox.setValue(MinecraftVersion.V26_3);
+        CheckBox autoTranspose = new CheckBox("Auto-transpose to fewest out-of-range notes");
+        GridPane grid = new GridPane();
+        grid.setHgap(8);
+        grid.setVgap(8);
+        grid.addRow(0, new Label("Minecraft version:"), versionBox);
+        grid.add(autoTranspose, 0, 1, 2, 1);
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        Optional<ButtonType> choice = dialog.showAndWait();
+        if (choice.isEmpty() || choice.get() != ButtonType.OK) {
             return;
         }
-        MinecraftVersion version = choice.get();
+        MinecraftVersion version = versionBox.getValue();
+        Song exportSong = song;
+        int shift = 0;
+        if (autoTranspose.isSelected()) {
+            shift = Transposer.bestShift(song);
+            exportSong = Transposer.transpose(song, shift);
+        }
         String base = baseName(sourceFile);
         String ext = litematic ? ".litematic" : ".schem";
         FileChooser chooser = new FileChooser();
@@ -118,7 +138,7 @@ public class MainWindow extends BorderPane {
             return;
         }
         try {
-            NoteLayout.ChordResult chords = NoteLayout.chords(song, 10);
+            NoteLayout.ChordResult chords = NoteLayout.chords(exportSong, 10);
             Structure structure = SchematicBuilder.build(chords);
             if (litematic) {
                 LitematicExporter.export(structure, version.dataVersion, file, base);
@@ -126,6 +146,9 @@ public class MainWindow extends BorderPane {
                 SpongeSchematicExporter.export(structure, version.dataVersion, file, base);
             }
             String message = "Exported to " + file.getAbsolutePath();
+            if (shift != 0) {
+                message += " (transposed " + (shift > 0 ? "+" : "") + shift + ")";
+            }
             if (chords.merged() > 0) {
                 message += "   Warning: " + chords.merged() + " notes merged by 10 TPS quantize";
             }

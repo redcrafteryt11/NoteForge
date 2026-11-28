@@ -25,7 +25,7 @@ public final class SchematicBuilder {
         int voices = (maxChord + 1) / 2;
         boolean support = chords.maxSnare() > 2;
         int pitch = support ? 4 : 3;
-        int rowPitchX = pitch * (voices - 1) + 3;
+        int rowPitchX = 3;
 
         List<TreeMap<Integer, NoteLayout.Placed[]>> voiceNotes = new ArrayList<>();
         for (int v = 0; v < voices; v++) {
@@ -49,6 +49,16 @@ public final class SchematicBuilder {
         for (int m = 1; m <= pitch * (voices - 1); m++) {
             grid.put(new Pos(-m, m + 1, 0), DUST);
             grid.put(new Pos(-m, m, 0), BASE);
+        }
+        for (int v = 1; v < voices; v++) {
+            int ly = pitch * v + 1;
+            int nodeX = -pitch * v;
+            for (int x = nodeX; x <= 0; x++) {
+                grid.put(new Pos(x, ly, -1), DUST);
+                grid.put(new Pos(x, ly - 1, -1), BASE);
+            }
+            grid.put(new Pos(0, ly, 0), DUST);
+            grid.put(new Pos(0, ly - 1, 0), BASE);
         }
 
         for (int v = 0; v < voices; v++) {
@@ -101,7 +111,7 @@ public final class SchematicBuilder {
         }
         int ly = pitch * v + 1;
         int by = pitch * v;
-        int cx = -pitch * v;
+        int cx = 0;
         int dir = 1;
         int z = 1;
         int lastTick = -1;
@@ -304,16 +314,17 @@ public final class SchematicBuilder {
             case SNARE -> "minecraft:sand";
             case HAT -> "minecraft:glass";
             case BELL -> "minecraft:gold_block";
-            case FLUTE -> "minecraft:packed_ice";
-            case CHIME -> "minecraft:white_wool";
-            case GUITAR -> "minecraft:bone_block";
-            case XYLOPHONE -> "minecraft:clay";
+            case FLUTE -> "minecraft:clay";
+            case CHIME -> "minecraft:packed_ice";
+            case GUITAR -> "minecraft:white_wool";
+            case XYLOPHONE -> "minecraft:bone_block";
             case IRON_XYLOPHONE -> "minecraft:iron_block";
             case COW_BELL -> "minecraft:soul_sand";
             case DIDGERIDOO -> "minecraft:pumpkin";
             case BIT -> "minecraft:emerald_block";
             case BANJO -> "minecraft:hay_block";
             case PLING -> "minecraft:glowstone";
+            case TRUMPET -> "minecraft:copper_block";
         };
     }
 }
