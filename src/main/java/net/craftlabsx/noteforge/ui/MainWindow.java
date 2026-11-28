@@ -9,6 +9,7 @@ import javafx.stage.FileChooser;
 import net.craftlabsx.noteforge.audio.MidiSoundEngine;
 import net.craftlabsx.noteforge.audio.Player;
 import net.craftlabsx.noteforge.convert.MidiImporter;
+import net.craftlabsx.noteforge.export.NbsExporter;
 import net.craftlabsx.noteforge.model.Instrument;
 import net.craftlabsx.noteforge.model.Song;
 import net.craftlabsx.noteforge.model.Track;
@@ -24,11 +25,13 @@ public class MainWindow extends BorderPane {
     private final StatusBar statusBar = new StatusBar();
     private final Player player = new Player(new MidiSoundEngine());
     private Song song;
+    private File sourceFile;
 
     public MainWindow() {
         getStyleClass().add("main-window");
         Toolbar toolbar = new Toolbar();
         toolbar.setOnOpen(this::openFile);
+        toolbar.setOnExportNbs(this::exportNbs);
         toolbar.setOnPlayPause(player::toggle);
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
@@ -44,6 +47,7 @@ public class MainWindow extends BorderPane {
     public void load(File file) {
         try {
             song = MidiImporter.read(file);
+            sourceFile = file;
             pianoRoll.setSong(song);
             sidebar.setSong(song);
             statusBar.setTempo(song.tempo());
@@ -51,6 +55,36 @@ public class MainWindow extends BorderPane {
         } catch (IOException e) {
             new Alert(Alert.AlertType.ERROR, "Could not read MIDI file:\n" + e.getMessage()).showAndWait();
         }
+    }
+
+    private void exportNbs() {
+        if (song == null) {
+            return;
+        }
+        String base = baseName(sourceFile);
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export Note Block Studio");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Note Block Studio", "*.nbs"));
+        chooser.setInitialFileName(base + ".nbs");
+        File file = chooser.showSaveDialog(getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        try {
+            NbsExporter.export(song, file, base, sourceFile != null ? sourceFile.getName() : "");
+            statusBar.setStatus("Exported to " + file.getAbsolutePath());
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
+        }
+    }
+
+    private static String baseName(File file) {
+        if (file == null) {
+            return "song";
+        }
+        String name = file.getName();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
     }
 
     public void close() {

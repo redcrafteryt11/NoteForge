@@ -3,6 +3,8 @@ package net.craftlabsx.noteforge.ui;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -11,9 +13,11 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 public class Toolbar extends HBox {
     private final Button open = button("Open");
+    private final MenuButton export = new MenuButton("Export");
     private final FontIcon playIcon = icon("mdi2p-play", "#242622");
     private Runnable onPlayPause = () -> {};
     private Runnable onStop = () -> {};
+    private Runnable onExportNbs = () -> {};
 
     public Toolbar() {
         getStyleClass().add("toolbar");
@@ -22,6 +26,11 @@ public class Toolbar extends HBox {
         logo.getStyleClass().add("logo");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        export.getStyleClass().add("tool-button");
+        MenuItem nbs = new MenuItem("Note Block Studio (.nbs)");
+        nbs.setOnAction(e -> onExportNbs.run());
+        export.getItems().add(nbs);
 
         Button playButton = new Button();
         playButton.setGraphic(playIcon);
@@ -33,7 +42,7 @@ public class Toolbar extends HBox {
         stopButton.getStyleClass().add("tool-button");
         stopButton.setOnAction(e -> onStop.run());
 
-        getChildren().addAll(logo, spacer, open, button("Export"), playButton, stopButton);
+        getChildren().addAll(logo, spacer, open, export, playButton, stopButton);
     }
 
     public void setOnOpen(Runnable action) {
@@ -46,6 +55,10 @@ public class Toolbar extends HBox {
 
     public void setOnStop(Runnable action) {
         this.onStop = action;
+    }
+
+    public void setOnExportNbs(Runnable action) {
+        this.onExportNbs = action;
     }
 
     public void setPlaying(boolean playing) {

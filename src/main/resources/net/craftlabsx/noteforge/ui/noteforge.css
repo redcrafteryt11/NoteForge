@@ -55,6 +55,34 @@
     -fx-background-color: accent-hover;
 }
 
+.menu-button > .label {
+    -fx-text-fill: text;
+}
+
+.menu-button > .arrow-button > .arrow {
+    -fx-background-color: muted;
+}
+
+.menu-button .context-menu {
+    -fx-background-color: panel;
+    -fx-border-color: lines;
+    -fx-border-width: 1;
+    -fx-background-radius: 4;
+}
+
+.menu-item {
+    -fx-background-color: panel;
+    -fx-padding: 6 12;
+}
+
+.menu-item .label {
+    -fx-text-fill: text;
+}
+
+.menu-item:focused {
+    -fx-background-color: hover;
+}
+
 .sidebar {
     -fx-background-color: surface;
     -fx-padding: 12;
