@@ -11,6 +11,9 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 public class Toolbar extends HBox {
     private final Button open = button("Open");
+    private final FontIcon playIcon = icon("mdi2p-play", "#242622");
+    private Runnable onPlayPause = () -> {};
+    private Runnable onStop = () -> {};
 
     public Toolbar() {
         getStyleClass().add("toolbar");
@@ -19,11 +22,34 @@ public class Toolbar extends HBox {
         logo.getStyleClass().add("logo");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        getChildren().addAll(logo, spacer, open, button("Export"), play());
+
+        Button playButton = new Button();
+        playButton.setGraphic(playIcon);
+        playButton.getStyleClass().addAll("tool-button", "play-button");
+        playButton.setOnAction(e -> onPlayPause.run());
+
+        Button stopButton = new Button();
+        stopButton.setGraphic(icon("mdi2s-stop", "#E6E4D9"));
+        stopButton.getStyleClass().add("tool-button");
+        stopButton.setOnAction(e -> onStop.run());
+
+        getChildren().addAll(logo, spacer, open, button("Export"), playButton, stopButton);
     }
 
     public void setOnOpen(Runnable action) {
         open.setOnAction(e -> action.run());
+    }
+
+    public void setOnPlayPause(Runnable action) {
+        this.onPlayPause = action;
+    }
+
+    public void setOnStop(Runnable action) {
+        this.onStop = action;
+    }
+
+    public void setPlaying(boolean playing) {
+        playIcon.setIconLiteral(playing ? "mdi2p-pause" : "mdi2p-play");
     }
 
     private Button button(String text) {
@@ -32,13 +58,10 @@ public class Toolbar extends HBox {
         return b;
     }
 
-    private Button play() {
-        FontIcon icon = new FontIcon("mdi2p-play");
-        icon.setIconSize(16);
-        icon.setIconColor(Color.web("#242622"));
-        Button b = new Button();
-        b.setGraphic(icon);
-        b.getStyleClass().addAll("tool-button", "play-button");
-        return b;
+    private FontIcon icon(String literal, String color) {
+        FontIcon fontIcon = new FontIcon(literal);
+        fontIcon.setIconSize(16);
+        fontIcon.setIconColor(Color.web(color));
+        return fontIcon;
     }
 }

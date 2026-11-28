@@ -9,9 +9,11 @@ import java.io.File;
 import java.util.List;
 
 public class NoteForgeApp extends Application {
+    private MainWindow root;
+
     @Override
     public void start(Stage stage) {
-        MainWindow root = new MainWindow();
+        root = new MainWindow();
         Scene scene = new Scene(root, 1600, 900);
         scene.getStylesheets().add(getClass().getResource("/net/craftlabsx/noteforge/ui/noteforge.css").toExternalForm());
         stage.setTitle("NoteForge");
@@ -22,6 +24,13 @@ public class NoteForgeApp extends Application {
         List<String> args = getParameters().getRaw();
         if (!args.isEmpty()) {
             root.load(new File(args.get(0)));
+        }
+    }
+
+    @Override
+    public void stop() {
+        if (root != null) {
+            root.close();
         }
     }
 }

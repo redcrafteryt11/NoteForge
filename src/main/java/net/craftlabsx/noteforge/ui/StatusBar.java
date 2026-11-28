@@ -8,6 +8,7 @@ import javafx.scene.layout.Region;
 
 public class StatusBar extends HBox {
     private final Label tempo = new Label("Tempo 120");
+    private final Label position = new Label("Bar 1.1.0");
 
     public StatusBar() {
         getStyleClass().add("status-bar");
@@ -15,7 +16,6 @@ public class StatusBar extends HBox {
         Label status = new Label("Ready");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label position = new Label("Bar 1.1.0");
         tempo.getStyleClass().add("status-item");
         position.getStyleClass().add("status-item");
         getChildren().addAll(status, spacer, tempo, position);
@@ -23,5 +23,9 @@ public class StatusBar extends HBox {
 
     public void setTempo(int bpm) {
         tempo.setText("Tempo " + bpm);
+    }
+
+    public void setPosition(int bar, int beat, int tick) {
+        position.setText("Bar " + bar + "." + beat + "." + tick);
     }
 }

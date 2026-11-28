@@ -1,8 +1,13 @@
 package net.craftlabsx.noteforge.ui;
 
 import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.FileChooser;
+import net.craftlabsx.noteforge.audio.MidiSoundEngine;
+import net.craftlabsx.noteforge.audio.Player;
 import net.craftlabsx.noteforge.convert.MidiImporter;
 import net.craftlabsx.noteforge.model.Instrument;
 import net.craftlabsx.noteforge.model.Song;
@@ -17,17 +22,39 @@ public class MainWindow extends BorderPane {
     private final PianoRoll pianoRoll = new PianoRoll();
     private final TrackSidebar sidebar = new TrackSidebar();
     private final StatusBar statusBar = new StatusBar();
+    private final Player player = new Player(new MidiSoundEngine());
     private Song song;
 
     public MainWindow() {
         getStyleClass().add("main-window");
         Toolbar toolbar = new Toolbar();
         toolbar.setOnOpen(this::openFile);
+        toolbar.setOnPlayPause(player::toggle);
+        toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
+        player.setOnTick(this::onTick);
+        player.setOnState(toolbar::setPlaying);
         setTop(toolbar);
         setLeft(sidebar);
         setCenter(pianoRoll);
         setBottom(statusBar);
+        installSpaceKey();
+    }
+
+    public void load(File file) {
+        try {
+            song = MidiImporter.read(file);
+            pianoRoll.setSong(song);
+            sidebar.setSong(song);
+            statusBar.setTempo(song.tempo());
+            player.setSong(song);
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.ERROR, "Could not read MIDI file:\n" + e.getMessage()).showAndWait();
+        }
+    }
+
+    public void close() {
+        player.close();
     }
 
     private void openFile() {
@@ -37,17 +64,6 @@ public class MainWindow extends BorderPane {
         File file = chooser.showOpenDialog(getScene().getWindow());
         if (file != null) {
             load(file);
-        }
-    }
-
-    public void load(File file) {
-        try {
-            song = MidiImporter.read(file);
-            pianoRoll.setSong(song);
-            sidebar.setSong(song);
-            statusBar.setTempo(song.tempo());
-        } catch (IOException e) {
-            new Alert(Alert.AlertType.ERROR, "Could not read MIDI file:\n" + e.getMessage()).showAndWait();
         }
     }
 
@@ -63,5 +79,29 @@ public class MainWindow extends BorderPane {
         updated.set(index, new Track(old.name(), instrument, old.notes()));
         song = new Song(song.ticksPerQuarter(), song.tempo(), updated);
         pianoRoll.setSong(song, false);
+        player.setSong(song);
+    }
+
+    private void onTick(double tick) {
+        pianoRoll.setPlayhead(tick);
+        if (song != null && song.ticksPerQuarter() > 0) {
+            long t = (long) tick;
+            int ppq = song.ticksPerQuarter();
+            long beats = t / ppq;
+            statusBar.setPosition((int) (beats / 4) + 1, (int) (beats % 4) + 1, (int) (t % ppq));
+        }
+    }
+
+    private void installSpaceKey() {
+        sceneProperty().addListener((o, oldScene, scene) -> {
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+                    if (e.getCode() == KeyCode.SPACE && !(scene.getFocusOwner() instanceof ComboBox)) {
+                        player.toggle();
+                        e.consume();
+                    }
+                });
+            }
+        });
     }
 }

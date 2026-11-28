@@ -21,6 +21,7 @@ public class PianoRoll extends Region {
     private static final Color OUT_OF_RANGE = Color.web("#C87970");
     private static final Color WHITE_KEY = Color.web("#B4B6AA");
     private static final Color BLACK_KEY = Color.web("#242622");
+    private static final Color PLAYHEAD = Color.web("#E6E4D9");
 
     private final Canvas canvas = new Canvas();
     private Song song;
@@ -29,6 +30,7 @@ public class PianoRoll extends Region {
     private long maxTick;
     private int minPitch = 48;
     private int maxPitch = 84;
+    private double playheadTick = -1;
 
     public PianoRoll() {
         getStyleClass().add("piano-roll");
@@ -91,6 +93,22 @@ public class PianoRoll extends Region {
         e.consume();
     }
 
+    public void setPlayhead(double tick) {
+        playheadTick = tick;
+        follow();
+        draw();
+    }
+
+    private void follow() {
+        if (playheadTick < 0) {
+            return;
+        }
+        double x = KEY_WIDTH + playheadTick * pxPerTick - scrollX;
+        if (x > getWidth() || x < KEY_WIDTH) {
+            scrollX = clampScroll(playheadTick * pxPerTick - (getWidth() - KEY_WIDTH) * 0.1);
+        }
+    }
+
     private double clampScroll(double v) {
         double max = Math.max(0, maxTick * pxPerTick - (getWidth() - KEY_WIDTH));
         return clamp(v, 0, max);
@@ -121,7 +139,21 @@ public class PianoRoll extends Region {
         g.fillRect(0, 0, w, h);
         drawGrid(g, w, h);
         drawNotes(g, w, h);
+        drawPlayhead(g, w, h);
         drawKeys(g, h);
+    }
+
+    private void drawPlayhead(GraphicsContext g, double w, double h) {
+        if (playheadTick < 0) {
+            return;
+        }
+        double x = KEY_WIDTH + playheadTick * pxPerTick - scrollX;
+        if (x < KEY_WIDTH || x > w) {
+            return;
+        }
+        g.setStroke(PLAYHEAD);
+        g.setLineWidth(1);
+        g.strokeLine(snap(x), 0, snap(x), h);
     }
 
     private void drawGrid(GraphicsContext g, double w, double h) {
