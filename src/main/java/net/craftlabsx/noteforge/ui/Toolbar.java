@@ -18,6 +18,8 @@ public class Toolbar extends HBox {
     private Runnable onPlayPause = () -> {};
     private Runnable onStop = () -> {};
     private Runnable onExportNbs = () -> {};
+    private Runnable onExportSchem = () -> {};
+    private Runnable onExportLitematic = () -> {};
 
     public Toolbar() {
         getStyleClass().add("toolbar");
@@ -30,7 +32,11 @@ public class Toolbar extends HBox {
         export.getStyleClass().add("tool-button");
         MenuItem nbs = new MenuItem("Note Block Studio (.nbs)");
         nbs.setOnAction(e -> onExportNbs.run());
-        export.getItems().add(nbs);
+        MenuItem schem = new MenuItem("WorldEdit (.schem)");
+        schem.setOnAction(e -> onExportSchem.run());
+        MenuItem litematic = new MenuItem("Litematica (.litematic)");
+        litematic.setOnAction(e -> onExportLitematic.run());
+        export.getItems().addAll(nbs, schem, litematic);
 
         Button playButton = new Button();
         playButton.setGraphic(playIcon);
@@ -59,6 +65,14 @@ public class Toolbar extends HBox {
 
     public void setOnExportNbs(Runnable action) {
         this.onExportNbs = action;
+    }
+
+    public void setOnExportSchem(Runnable action) {
+        this.onExportSchem = action;
+    }
+
+    public void setOnExportLitematic(Runnable action) {
+        this.onExportLitematic = action;
     }
 
     public void setPlaying(boolean playing) {

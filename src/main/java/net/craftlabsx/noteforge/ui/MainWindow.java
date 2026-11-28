@@ -1,6 +1,7 @@
 package net.craftlabsx.noteforge.ui;
 
 import javafx.scene.control.Alert;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -9,7 +10,13 @@ import javafx.stage.FileChooser;
 import net.craftlabsx.noteforge.audio.MidiSoundEngine;
 import net.craftlabsx.noteforge.audio.Player;
 import net.craftlabsx.noteforge.convert.MidiImporter;
+import net.craftlabsx.noteforge.export.LitematicExporter;
+import net.craftlabsx.noteforge.export.MinecraftVersion;
 import net.craftlabsx.noteforge.export.NbsExporter;
+import net.craftlabsx.noteforge.export.NoteLayout;
+import net.craftlabsx.noteforge.export.SchematicBuilder;
+import net.craftlabsx.noteforge.export.SpongeSchematicExporter;
+import net.craftlabsx.noteforge.export.Structure;
 import net.craftlabsx.noteforge.model.Instrument;
 import net.craftlabsx.noteforge.model.Song;
 import net.craftlabsx.noteforge.model.Track;
@@ -18,6 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class MainWindow extends BorderPane {
     private final PianoRoll pianoRoll = new PianoRoll();
@@ -32,6 +40,8 @@ public class MainWindow extends BorderPane {
         Toolbar toolbar = new Toolbar();
         toolbar.setOnOpen(this::openFile);
         toolbar.setOnExportNbs(this::exportNbs);
+        toolbar.setOnExportSchem(() -> exportSchematic(false));
+        toolbar.setOnExportLitematic(() -> exportSchematic(true));
         toolbar.setOnPlayPause(player::toggle);
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
@@ -73,6 +83,48 @@ public class MainWindow extends BorderPane {
         try {
             NbsExporter.export(song, file, base, sourceFile != null ? sourceFile.getName() : "");
             statusBar.setStatus("Exported to " + file.getAbsolutePath());
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
+        }
+    }
+
+    private void exportSchematic(boolean litematic) {
+        if (song == null) {
+            return;
+        }
+        ChoiceDialog<MinecraftVersion> dialog = new ChoiceDialog<>(MinecraftVersion.V26_3, MinecraftVersion.values());
+        dialog.setTitle("Minecraft version");
+        dialog.setHeaderText(null);
+        dialog.setContentText("Target version:");
+        Optional<MinecraftVersion> choice = dialog.showAndWait();
+        if (choice.isEmpty()) {
+            return;
+        }
+        MinecraftVersion version = choice.get();
+        String base = baseName(sourceFile);
+        String ext = litematic ? ".litematic" : ".schem";
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export schematic");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                litematic ? "Litematica" : "WorldEdit schematic", "*" + ext));
+        chooser.setInitialFileName(base + ext);
+        File file = chooser.showSaveDialog(getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        try {
+            NoteLayout.Result layout = NoteLayout.build(song, 10);
+            Structure structure = SchematicBuilder.build(layout);
+            if (litematic) {
+                LitematicExporter.export(structure, version.dataVersion, file, base);
+            } else {
+                SpongeSchematicExporter.export(structure, version.dataVersion, file, base);
+            }
+            String message = "Exported to " + file.getAbsolutePath();
+            if (layout.merged() > 0) {
+                message += "   Warning: " + layout.merged() + " notes merged by 10 TPS quantize";
+            }
+            statusBar.setStatus(message);
         } catch (IOException e) {
             new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
         }
