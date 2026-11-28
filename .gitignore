@@ -43,3 +43,9 @@ bin/
 .DS_Store
 CLAUDE.md
 .claude/
+
+### Python pipeline ###
+pipeline/.venv/
+pipeline/**/models/
+pipeline/**/__pycache__/
+*.pyc

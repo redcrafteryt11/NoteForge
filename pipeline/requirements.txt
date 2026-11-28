@@ -1,0 +1,11 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch
+torchaudio
+audio-separator
+basic-pitch[onnx]
+torchcrepe
+librosa
+soundfile
+pretty_midi
+numpy
+scipy
