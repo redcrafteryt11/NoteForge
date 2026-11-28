@@ -8,14 +8,17 @@ import net.craftlabsx.noteforge.model.Track;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 
 public class Player {
-    private record Event(double timeMs, boolean on, Instrument instrument, int pitch, int velocity) {}
+    private record Event(double timeMs, boolean on, int track, Instrument instrument, int pitch, int velocity) {}
 
     private final SoundEngine engine;
     private final List<Event> events = new ArrayList<>();
+    private final List<Event> sounding = new ArrayList<>();
+    private Set<Integer> silent = Set.of();
     private double msPerTick = 1;
     private double durationMs;
     private double positionMs;
@@ -45,12 +48,13 @@ public class Player {
         msPerTick = song.ticksPerQuarter() > 0 && song.tempo() > 0
                 ? 60000.0 / ((double) song.tempo() * song.ticksPerQuarter()) : 1;
         double end = 0;
-        for (Track track : song.tracks()) {
+        for (int i = 0; i < song.tracks().size(); i++) {
+            Track track = song.tracks().get(i);
             for (Note note : track.notes()) {
                 double on = note.tick() * msPerTick;
                 double off = (note.tick() + note.length()) * msPerTick;
-                events.add(new Event(on, true, track.instrument(), note.pitch(), note.velocity()));
-                events.add(new Event(off, false, track.instrument(), note.pitch(), note.velocity()));
+                events.add(new Event(on, true, i, track.instrument(), note.pitch(), note.velocity()));
+                events.add(new Event(off, false, i, track.instrument(), note.pitch(), note.velocity()));
                 end = Math.max(end, off);
             }
         }
@@ -63,6 +67,17 @@ public class Player {
         if (wasPlaying) {
             play();
         }
+    }
+
+    public void setSilent(Set<Integer> tracks) {
+        silent = Set.copyOf(tracks);
+        sounding.removeIf(e -> {
+            if (!silent.contains(e.track())) {
+                return false;
+            }
+            engine.noteOff(e.instrument(), e.pitch());
+            return true;
+        });
     }
 
     public void play() {
@@ -115,9 +130,10 @@ public class Player {
             timer = null;
         }
         engine.stopAll();
+        sounding.clear();
     }
 
-    private void advance(long now) {
+    void advance(long now) {
         if (lastNanos < 0) {
             lastNanos = now;
             return;
@@ -126,10 +142,12 @@ public class Player {
         lastNanos = now;
         while (nextIndex < events.size() && events.get(nextIndex).timeMs() <= positionMs) {
             Event e = events.get(nextIndex++);
-            if (e.on()) {
-                engine.noteOn(e.instrument(), e.pitch(), e.velocity());
-            } else {
+            if (!e.on()) {
                 engine.noteOff(e.instrument(), e.pitch());
+                sounding.removeIf(s -> s.track() == e.track() && s.pitch() == e.pitch());
+            } else if (!silent.contains(e.track())) {
+                engine.noteOn(e.instrument(), e.pitch(), e.velocity());
+                sounding.add(e);
             }
         }
         if (positionMs >= durationMs) {

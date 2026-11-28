@@ -84,7 +84,7 @@ public final class SchematicBuilder {
             buildVoice(grid, voiceNotes.get(v), bends, v, pitch, rowPitchX);
         }
 
-        return normalize(grid, support, pitch, voices);
+        return normalize(grid);
     }
 
     private static Set<Integer> bendTicks(List<Integer> steps, int rowPitchX) {
@@ -239,28 +239,18 @@ public final class SchematicBuilder {
         return slot;
     }
 
-    private static Structure normalize(Map<Pos, String> grid, boolean support, int pitch, int voices) {
-        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (Pos p : grid.keySet()) {
-            minX = Math.min(minX, p.x());
-            minZ = Math.min(minZ, p.z());
-            maxX = Math.max(maxX, p.x());
-            maxZ = Math.max(maxZ, p.z());
-        }
-        for (int x = minX; x <= maxX; x++) {
-            for (int zz = minZ; zz <= maxZ; zz++) {
-                grid.putIfAbsent(new Pos(x, -1, zz), BASE);
-            }
-        }
-        if (support) {
-            for (int v = 1; v < voices; v++) {
-                int y = pitch * v - 1;
-                for (int x = minX; x <= maxX; x++) {
-                    for (int zz = minZ; zz <= maxZ; zz++) {
-                        grid.putIfAbsent(new Pos(x, y, zz), BASE);
-                    }
+    private static Structure normalize(Map<Pos, String> grid) {
+        List<Pos> supports = new ArrayList<>();
+        for (Map.Entry<Pos, String> e : grid.entrySet()) {
+            if (needsSupport(e.getValue())) {
+                Pos below = new Pos(e.getKey().x(), e.getKey().y() - 1, e.getKey().z());
+                if (!grid.containsKey(below)) {
+                    supports.add(below);
                 }
             }
+        }
+        for (Pos p : supports) {
+            grid.putIfAbsent(p, BASE);
         }
 
         Map<Pos, String> resolved = new HashMap<>();
@@ -320,6 +310,14 @@ public final class SchematicBuilder {
             return "side";
         }
         return "none";
+    }
+
+    private static boolean needsSupport(String block) {
+        return block.equals(DUST)
+                || block.startsWith("minecraft:redstone_wire")
+                || block.startsWith("minecraft:repeater")
+                || block.startsWith("minecraft:comparator")
+                || block.equals("minecraft:sand");
     }
 
     private static boolean isWire(String block) {

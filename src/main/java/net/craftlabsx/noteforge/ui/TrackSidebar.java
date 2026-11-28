@@ -1,12 +1,14 @@
 package net.craftlabsx.noteforge.ui;
 
 import javafx.geometry.Pos;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -16,17 +18,23 @@ import net.craftlabsx.noteforge.model.Instrument;
 import net.craftlabsx.noteforge.model.Song;
 import net.craftlabsx.noteforge.model.Track;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 public class TrackSidebar extends VBox {
     private final ListView<Track> tracks = new ListView<>();
+    private final Set<Integer> muted = new HashSet<>();
+    private final Set<Integer> soloed = new HashSet<>();
     private BiConsumer<Integer, Instrument> onInstrumentChange = (i, instrument) -> {};
     private IntConsumer onSplit = i -> {};
+    private Consumer<Set<Integer>> onSilentChange = s -> {};
 
     public TrackSidebar() {
         getStyleClass().add("sidebar");
-        setPrefWidth(240);
+        setPrefWidth(280);
         Label header = new Label("Tracks");
         header.getStyleClass().add("sidebar-header");
         tracks.getStyleClass().add("track-list");
@@ -36,7 +44,33 @@ public class TrackSidebar extends VBox {
     }
 
     public void setSong(Song song) {
+        muted.clear();
+        soloed.clear();
         tracks.getItems().setAll(song.tracks());
+        onSilentChange.accept(Set.of());
+    }
+
+    public void setOnSilentChange(Consumer<Set<Integer>> handler) {
+        this.onSilentChange = handler;
+    }
+
+    static Set<Integer> silent(int count, Set<Integer> muted, Set<Integer> soloed) {
+        Set<Integer> silent = new HashSet<>(muted);
+        for (int i = 0; i < count && !soloed.isEmpty(); i++) {
+            if (!soloed.contains(i)) {
+                silent.add(i);
+            }
+        }
+        return silent;
+    }
+
+    private void toggle(Set<Integer> set, int index, boolean on) {
+        if (on) {
+            set.add(index);
+        } else {
+            set.remove(index);
+        }
+        onSilentChange.accept(silent(tracks.getItems().size(), muted, soloed));
     }
 
     public void setOnInstrumentChange(BiConsumer<Integer, Instrument> handler) {
@@ -50,6 +84,8 @@ public class TrackSidebar extends VBox {
     private final class TrackCell extends ListCell<Track> {
         private final Label name = new Label();
         private final ComboBox<Instrument> instrument = new ComboBox<>();
+        private final CheckBox mute = toggleBox("M", "Mute", muted);
+        private final CheckBox solo = toggleBox("S", "Solo", soloed);
         private final HBox row;
         private final ContextMenu menu;
         private boolean syncing;
@@ -62,8 +98,8 @@ public class TrackSidebar extends VBox {
             instrument.getStyleClass().add("instrument-select");
             instrument.setButtonCell(new InstrumentCell());
             instrument.setCellFactory(list -> new InstrumentCell());
-            instrument.setMinWidth(120);
-            instrument.setPrefWidth(120);
+            instrument.setMinWidth(110);
+            instrument.setPrefWidth(110);
             instrument.valueProperty().addListener((o, a, b) -> {
                 if (!syncing && b != null && getIndex() >= 0) {
                     onInstrumentChange.accept(getIndex(), b);
@@ -76,7 +112,7 @@ public class TrackSidebar extends VBox {
                 }
             });
             menu = new ContextMenu(split);
-            row = new HBox(8, name, instrument);
+            row = new HBox(8, name, mute, solo, instrument);
             row.setAlignment(Pos.CENTER_LEFT);
             row.setMinWidth(0);
             row.prefWidthProperty().bind(tracks.widthProperty().subtract(28));
@@ -92,11 +128,26 @@ public class TrackSidebar extends VBox {
                 return;
             }
             name.setText(track.name());
+            name.setTooltip(new Tooltip(track.name()));
             syncing = true;
             instrument.setValue(track.instrument());
+            mute.setSelected(muted.contains(getIndex()));
+            solo.setSelected(soloed.contains(getIndex()));
             syncing = false;
             setGraphic(row);
             setContextMenu(menu);
+        }
+
+        private CheckBox toggleBox(String text, String tip, Set<Integer> set) {
+            CheckBox box = new CheckBox(text);
+            box.setTooltip(new Tooltip(tip));
+            box.setMinWidth(CheckBox.USE_PREF_SIZE);
+            box.selectedProperty().addListener((o, a, b) -> {
+                if (!syncing && getIndex() >= 0) {
+                    toggle(set, getIndex(), b);
+                }
+            });
+            return box;
         }
     }
 

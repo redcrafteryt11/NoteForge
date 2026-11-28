@@ -58,6 +58,7 @@ public class MainWindow extends BorderPane {
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
         sidebar.setOnSplit(this::splitTrack);
+        sidebar.setOnSilentChange(player::setSilent);
         player.setOnTick(this::onTick);
         player.setOnState(toolbar::setPlaying);
         setTop(toolbar);
@@ -123,7 +124,7 @@ public class MainWindow extends BorderPane {
         tremoloBox.getItems().setAll(Tremolo.Mode.values());
         tremoloBox.setValue(Tremolo.Mode.OFF);
         CheckBox autoTranspose = new CheckBox("Auto-transpose to fewest out-of-range notes");
-        CheckBox velocityStacking = new CheckBox("Velocity stacking (experimental)");
+        CheckBox velocityStacking = new CheckBox("Velocity stacking");
         GridPane grid = new GridPane();
         grid.setHgap(8);
         grid.setVgap(8);

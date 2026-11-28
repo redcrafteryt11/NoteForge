@@ -2,6 +2,7 @@ package net.craftlabsx.noteforge.export;
 
 public enum MinecraftVersion {
     V26_3("26.3", 5023),
+    V26_2("26.2", 4903),
     V1_21_4("1.21.4", 4189);
 
     public final String label;
