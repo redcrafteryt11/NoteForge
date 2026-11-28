@@ -7,7 +7,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 public final class SchematicBuilder {
     private record Pos(int x, int y, int z) {}
@@ -23,6 +25,7 @@ public final class SchematicBuilder {
         int voices = (maxChord + 1) / 2;
         boolean support = chords.maxSnare() > 2;
         int pitch = support ? 4 : 3;
+        int rowPitchX = pitch * (voices - 1) + 3;
 
         List<TreeMap<Integer, NoteLayout.Placed[]>> voiceNotes = new ArrayList<>();
         for (int v = 0; v < voices; v++) {
@@ -37,6 +40,8 @@ public final class SchematicBuilder {
             }
         }
 
+        Set<Integer> bends = bendTicks(new ArrayList<>(chords.ticks().keySet()), rowPitchX);
+
         Map<Pos, String> grid = new HashMap<>();
         grid.put(new Pos(0, 0, 0), BASE);
         grid.put(new Pos(1, 0, 0), "minecraft:stone_button[face=wall,facing=east,powered=false]");
@@ -47,27 +52,117 @@ public final class SchematicBuilder {
         }
 
         for (int v = 0; v < voices; v++) {
-            TreeMap<Integer, NoteLayout.Placed[]> notes = voiceNotes.get(v);
-            if (notes.isEmpty()) {
-                continue;
-            }
-            int cx = -pitch * v;
-            int ly = pitch * v + 1;
-            int by = pitch * v;
-            int z = 1;
-            int prevTick = -1;
-            boolean first = true;
-            for (Map.Entry<Integer, NoteLayout.Placed[]> e : notes.entrySet()) {
-                int gap = first ? e.getKey() + 1 : e.getKey() - prevTick;
-                z = emitRepeaters(grid, cx, ly, by, z, gap);
-                placeStep(grid, cx, ly, by, z, e.getValue());
-                z++;
-                prevTick = e.getKey();
-                first = false;
-            }
+            buildVoice(grid, voiceNotes.get(v), bends, v, pitch, rowPitchX);
         }
 
         return normalize(grid, support, pitch, voices);
+    }
+
+    private static Set<Integer> bendTicks(List<Integer> steps, int rowPitchX) {
+        TreeSet<Integer> result = new TreeSet<>();
+        int n = steps.size();
+        if (n < 2) {
+            return result;
+        }
+        long lz = n;
+        for (int i = 0; i < n - 1; i++) {
+            lz += (steps.get(i + 1) - steps.get(i) + 3) / 4;
+        }
+        int rows = Math.max(1, (int) Math.round(Math.sqrt((double) lz / rowPitchX)));
+        if (rows <= 1) {
+            return result;
+        }
+        double segTicks = (double) steps.get(n - 1) / rows;
+        for (int k = 1; k < rows; k++) {
+            double target = k * segTicks;
+            int best = -1;
+            double bestDist = Double.MAX_VALUE;
+            for (int i = 0; i < n - 1; i++) {
+                if (steps.get(i + 1) - steps.get(i) < 2) {
+                    continue;
+                }
+                double dist = Math.abs((steps.get(i) + steps.get(i + 1)) / 2.0 - target);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = i;
+                }
+            }
+            if (best >= 0) {
+                result.add(steps.get(best));
+            }
+        }
+        return result;
+    }
+
+    private static void buildVoice(Map<Pos, String> grid, TreeMap<Integer, NoteLayout.Placed[]> notes,
+                                   Set<Integer> bends, int v, int pitch, int rowPitchX) {
+        if (notes.isEmpty()) {
+            return;
+        }
+        int ly = pitch * v + 1;
+        int by = pitch * v;
+        int cx = -pitch * v;
+        int dir = 1;
+        int z = 1;
+        int lastTick = -1;
+
+        TreeSet<Integer> events = new TreeSet<>();
+        events.addAll(notes.keySet());
+        events.addAll(bends);
+        for (int tick : events) {
+            NoteLayout.Placed[] note = notes.get(tick);
+            if (note != null) {
+                z = emitRepeaters(grid, cx, ly, by, z, dir, tick - lastTick, 1);
+                placeStep(grid, cx, ly, by, z, note);
+                z += dir;
+                lastTick = tick;
+            }
+            if (bends.contains(tick)) {
+                z = emitRepeaters(grid, cx, ly, by, z, dir, tick - lastTick, 0);
+                int newCx = cx + rowPitchX;
+                grid.put(new Pos(cx, ly, z), DUST);
+                grid.put(new Pos(cx, by, z), BASE);
+                for (int x = cx + 1; x <= newCx; x++) {
+                    grid.put(new Pos(x, ly, z), DUST);
+                    grid.put(new Pos(x, by, z), BASE);
+                }
+                cx = newCx;
+                z -= dir;
+                dir = -dir;
+                lastTick = tick;
+            }
+        }
+    }
+
+    private static int emitRepeaters(Map<Pos, String> grid, int cx, int ly, int by, int z, int dir, int delaySum, int min) {
+        if (delaySum < min) {
+            delaySum = min;
+        }
+        String facing = dir > 0 ? "north" : "south";
+        while (delaySum > 0) {
+            int d = Math.min(4, delaySum);
+            grid.put(new Pos(cx, ly, z), "minecraft:repeater[delay=" + d + ",facing=" + facing + ",locked=false,powered=false]");
+            grid.put(new Pos(cx, by, z), BASE);
+            delaySum -= d;
+            z += dir;
+        }
+        return z;
+    }
+
+    private static void placeStep(Map<Pos, String> grid, int cx, int ly, int by, int z, NoteLayout.Placed[] notes) {
+        grid.put(new Pos(cx, ly, z), BASE);
+        grid.put(new Pos(cx, by, z), BASE);
+        placeNote(grid, cx - 1, ly, by, z, notes[0]);
+        placeNote(grid, cx + 1, ly, by, z, notes[1]);
+    }
+
+    private static void placeNote(Map<Pos, String> grid, int x, int ly, int by, int z, NoteLayout.Placed note) {
+        if (note == null) {
+            return;
+        }
+        grid.put(new Pos(x, ly, z), "minecraft:note_block[instrument=" + note.instrument().name().toLowerCase()
+                + ",note=" + note.note() + ",powered=false]");
+        grid.put(new Pos(x, by, z), instrumentBlock(note.instrument()));
     }
 
     private static NoteLayout.Placed[] assign(List<NoteLayout.Placed> chord, int voices, boolean support) {
@@ -104,36 +199,6 @@ public final class SchematicBuilder {
         return slot;
     }
 
-    private static int emitRepeaters(Map<Pos, String> grid, int cx, int ly, int by, int z, int delaySum) {
-        if (delaySum < 1) {
-            delaySum = 1;
-        }
-        while (delaySum > 0) {
-            int d = Math.min(4, delaySum);
-            grid.put(new Pos(cx, ly, z), "minecraft:repeater[delay=" + d + ",facing=north,locked=false,powered=false]");
-            grid.put(new Pos(cx, by, z), BASE);
-            delaySum -= d;
-            z++;
-        }
-        return z;
-    }
-
-    private static void placeStep(Map<Pos, String> grid, int cx, int ly, int by, int z, NoteLayout.Placed[] notes) {
-        grid.put(new Pos(cx, ly, z), BASE);
-        grid.put(new Pos(cx, by, z), BASE);
-        placeNote(grid, cx - 1, ly, by, z, notes[0]);
-        placeNote(grid, cx + 1, ly, by, z, notes[1]);
-    }
-
-    private static void placeNote(Map<Pos, String> grid, int x, int ly, int by, int z, NoteLayout.Placed note) {
-        if (note == null) {
-            return;
-        }
-        grid.put(new Pos(x, ly, z), "minecraft:note_block[instrument=" + note.instrument().name().toLowerCase()
-                + ",note=" + note.note() + ",powered=false]");
-        grid.put(new Pos(x, by, z), instrumentBlock(note.instrument()));
-    }
-
     private static Structure normalize(Map<Pos, String> grid, boolean support, int pitch, int voices) {
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (Pos p : grid.keySet()) {
@@ -143,16 +208,16 @@ public final class SchematicBuilder {
             maxZ = Math.max(maxZ, p.z());
         }
         for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                grid.putIfAbsent(new Pos(x, -1, z), BASE);
+            for (int zz = minZ; zz <= maxZ; zz++) {
+                grid.putIfAbsent(new Pos(x, -1, zz), BASE);
             }
         }
         if (support) {
             for (int v = 1; v < voices; v++) {
                 int y = pitch * v - 1;
                 for (int x = minX; x <= maxX; x++) {
-                    for (int z = minZ; z <= maxZ; z++) {
-                        grid.putIfAbsent(new Pos(x, y, z), BASE);
+                    for (int zz = minZ; zz <= maxZ; zz++) {
+                        grid.putIfAbsent(new Pos(x, y, zz), BASE);
                     }
                 }
             }

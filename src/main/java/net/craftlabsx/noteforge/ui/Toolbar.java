@@ -21,6 +21,7 @@ public class Toolbar extends HBox {
     private Runnable onExportSchem = () -> {};
     private Runnable onExportLitematic = () -> {};
     private Runnable onExportDebug = () -> {};
+    private Runnable onExportFold = () -> {};
 
     public Toolbar() {
         getStyleClass().add("toolbar");
@@ -39,7 +40,9 @@ public class Toolbar extends HBox {
         litematic.setOnAction(e -> onExportLitematic.run());
         MenuItem debug = new MenuItem("Debug test (.schem)");
         debug.setOnAction(e -> onExportDebug.run());
-        export.getItems().addAll(nbs, schem, litematic, debug);
+        MenuItem fold = new MenuItem("Debug fold (.schem)");
+        fold.setOnAction(e -> onExportFold.run());
+        export.getItems().addAll(nbs, schem, litematic, debug, fold);
 
         Button playButton = new Button();
         playButton.setGraphic(playIcon);
@@ -80,6 +83,10 @@ public class Toolbar extends HBox {
 
     public void setOnExportDebug(Runnable action) {
         this.onExportDebug = action;
+    }
+
+    public void setOnExportFold(Runnable action) {
+        this.onExportFold = action;
     }
 
     public void setPlaying(boolean playing) {

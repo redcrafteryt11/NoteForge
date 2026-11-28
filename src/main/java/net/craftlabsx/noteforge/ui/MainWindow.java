@@ -44,6 +44,7 @@ public class MainWindow extends BorderPane {
         toolbar.setOnExportSchem(() -> exportSchematic(false));
         toolbar.setOnExportLitematic(() -> exportSchematic(true));
         toolbar.setOnExportDebug(this::exportDebug);
+        toolbar.setOnExportFold(this::exportDebugFold);
         toolbar.setOnPlayPause(player::toggle);
         toolbar.setOnStop(player::stop);
         sidebar.setOnInstrumentChange(this::changeInstrument);
@@ -141,18 +142,49 @@ public class MainWindow extends BorderPane {
                 new Note(960, 60, 240, 100),
                 new Note(960, 64, 240, 100),
                 new Note(960, 67, 240, 100));
-        Song debug = new Song(480, 120, List.of(new Track("Debug", Instrument.HARP, notes)));
+        saveDebug(new Song(480, 120, List.of(new Track("Debug", Instrument.HARP, notes))), "noteforge-debug");
+    }
+
+    private void exportDebugFold() {
+        List<Note> notes = new ArrayList<>();
+        int step = 96;
+        int tick = 0;
+        for (int i = 0; i < 15; i++) {
+            notes.add(new Note(tick, 60 + i % 12, 80, 100));
+            tick += step;
+        }
+        for (int p : new int[]{60, 64, 67}) {
+            notes.add(new Note(tick, p, 80, 100));
+        }
+        tick += 3 * step;
+        for (int p : new int[]{62, 65, 69}) {
+            notes.add(new Note(tick, p, 80, 100));
+        }
+        tick += step;
+        for (int i = 0; i < 15; i++) {
+            notes.add(new Note(tick, 67 - i % 12, 80, 100));
+            tick += step;
+        }
+        tick += 3 * step;
+        for (int i = 0; i < 15; i++) {
+            notes.add(new Note(tick, 60 + i % 12, 80, 100));
+            tick += step;
+        }
+        saveDebug(new Song(480, 120, List.of(new Track("Fold", Instrument.HARP, notes))), "noteforge-fold");
+    }
+
+    private void saveDebug(Song song, String name) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Export debug schematic");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("WorldEdit schematic", "*.schem"));
-        chooser.setInitialFileName("noteforge-debug.schem");
+        chooser.setInitialFileName(name + ".schem");
         File file = chooser.showSaveDialog(getScene().getWindow());
         if (file == null) {
             return;
         }
         try {
-            Structure structure = SchematicBuilder.build(NoteLayout.chords(debug, 10));
-            SpongeSchematicExporter.export(structure, MinecraftVersion.V26_3.dataVersion, file, "noteforge-debug");
+            Structure structure = SchematicBuilder.build(NoteLayout.chords(song, 10));
+            SpongeSchematicExporter.export(structure, MinecraftVersion.V26_3.dataVersion, file, name);
             statusBar.setStatus("Exported debug to " + file.getAbsolutePath());
         } catch (IOException e) {
             new Alert(Alert.AlertType.ERROR, "Could not export:\n" + e.getMessage()).showAndWait();
