@@ -11,6 +11,10 @@ public final class TrackSplitter {
     private TrackSplitter() {}
 
     public static List<Track> splitByRange(Track track) {
+        if (!track.instrument().pitched) {
+            return List.of(track);
+        }
+        String base = track.name().replaceFirst(" \\((Bass|Harp|Bell)\\)$", "");
         List<Note> bass = new ArrayList<>();
         List<Note> harp = new ArrayList<>();
         List<Note> bell = new ArrayList<>();
@@ -30,13 +34,13 @@ public final class TrackSplitter {
         }
         List<Track> result = new ArrayList<>();
         if (!bass.isEmpty()) {
-            result.add(new Track(track.name() + " (Bass)", Instrument.BASS, bass));
+            result.add(new Track(base + " (Bass)", Instrument.BASS, bass));
         }
         if (!harp.isEmpty()) {
-            result.add(new Track(track.name() + " (Harp)", Instrument.HARP, harp));
+            result.add(new Track(base + " (Harp)", Instrument.HARP, harp));
         }
         if (!bell.isEmpty()) {
-            result.add(new Track(track.name() + " (Bell)", Instrument.BELL, bell));
+            result.add(new Track(base + " (Bell)", Instrument.BELL, bell));
         }
         if (result.isEmpty()) {
             result.add(track);
